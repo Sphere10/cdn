@@ -1,6 +1,24 @@
-// The library presentation. A page carries the list of its own topic. The library's index file, when the page loads one, holds the whole
-// hierarchy as markup under the library's key in window.localNotionLibraries, and replaces that list.
+// The library presentation. A page carries the way to its own place. The library's index file, when the page names one, holds the whole
+// hierarchy as markup, stored under the library's key in window.localNotionLibraries, and replaces what the page carries.
 (function () {
+    // Asks for a library's index file and hands its markup on, or nothing when the file cannot be had. A proxy may have told the browser to
+    // keep the file, so the request says to check for a newer one. A page opened from disk cannot ask that way and loads the file as a script.
+    function loadIndex(url, key, done) {
+        if (!window.fetch || window.location.protocol === 'file:') {
+            var element = document.createElement('script');
+            element.src = url;
+            element.onload = function () { done((window.localNotionLibraries || {})[key]); };
+            element.onerror = function () { done(null); };
+            document.head.appendChild(element);
+            return;
+        }
+        window.fetch(url, { cache: 'no-cache', credentials: 'same-origin' })
+            .then(function (response) { return response.ok ? response.text() : Promise.reject(new Error('The index file was not served')); })
+            // The file assigns one string, which is read here without running the file.
+            .then(function (text) { done(JSON.parse(text.slice(text.indexOf('] = ') + 4).replace(/;\s*$/, ''))); })
+            .catch(function () { done(null); });
+    }
+
     function initialize() {
         document.querySelectorAll('.ln-library').forEach(function (library) {
             if (library.dataset.lnLibraryInitialized)
@@ -16,42 +34,10 @@
             var panel = library.querySelector('.ln-library-bar-panel');
             var backdrop = library.querySelector('.ln-library-backdrop');
             var pager = library.querySelector('.ln-library-pager');
+            var search = library.querySelector('.ln-library-search');
+            var index = library.querySelector('[data-ln-library-index]');
             if (!sidebar || !tree || !layout)
                 return;
-
-            // The whole hierarchy replaces the page's own part of it.
-            var index = (window.localNotionLibraries || {})[key];
-            if (typeof index === 'string')
-                tree.innerHTML = index;
-
-            // The current page is marked and the topics on the way to it are open. Every other topic starts closed.
-            function setOpen(topic, open) {
-                topic.classList.toggle('ln-library-open', open);
-                var toggle = topic.querySelector(':scope > .ln-library-row > .ln-library-toggle');
-                if (toggle)
-                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            }
-            function topicOf(element) {
-                return element.parentElement ? element.parentElement.closest('.ln-library-topic') : null;
-            }
-            var places = Array.from(tree.querySelectorAll('[data-ln-library-slug]'));
-            var here = places.find(function (place) { return place.dataset.lnLibrarySlug === library.dataset.lnLibraryCurrent; }) || null;
-            tree.querySelectorAll('[aria-current="page"]').forEach(function (link) { link.setAttribute('aria-current', 'false'); });
-            tree.querySelectorAll('.ln-library-topic').forEach(function (topic) {
-                topic.classList.remove('ln-library-current', 'ln-library-on-path');
-                setOpen(topic, false);
-            });
-            if (here) {
-                var link = here.matches('a') ? here : here.querySelector(':scope > a, :scope > .ln-library-row > a');
-                if (link)
-                    link.setAttribute('aria-current', 'page');
-                if (here.classList.contains('ln-library-topic'))
-                    here.classList.add('ln-library-current');
-                for (var topic = here.classList.contains('ln-library-topic') ? here : topicOf(here); topic; topic = topicOf(topic)) {
-                    topic.classList.add('ln-library-on-path');
-                    setOpen(topic, true);
-                }
-            }
 
             // The topics that the reader opened and the place of the list are kept while the reader moves through the library.
             var storageKey = 'ln-library:' + key;
@@ -61,11 +47,6 @@
             } catch (error) {
                 stored = null;
             }
-            if (stored && Array.isArray(stored.open))
-                places.forEach(function (place) {
-                    if (place.classList.contains('ln-library-topic') && stored.open.indexOf(place.dataset.lnLibrarySlug) >= 0)
-                        setOpen(place, true);
-                });
             function remember() {
                 try {
                     window.sessionStorage.setItem(storageKey, JSON.stringify({
@@ -75,6 +56,69 @@
                 } catch (error) {
                     // A browser without session storage opens the current branch on every page.
                 }
+            }
+            function setOpen(topic, open) {
+                topic.classList.toggle('ln-library-open', open);
+                var toggle = topic.querySelector(':scope > .ln-library-row > .ln-library-toggle');
+                if (toggle)
+                    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            function topicOf(element) {
+                return element.parentElement ? element.parentElement.closest('.ln-library-topic') : null;
+            }
+
+            // Arranges the topic list as it stands: the current page is marked, the topics on the way to it and the ones that the reader
+            // opened are open, and previous and next follow the order of the list. It runs for the page's own list and again for the whole one.
+            function arrange() {
+                var places = Array.from(tree.querySelectorAll('[data-ln-library-slug]'));
+                var here = places.find(function (place) { return place.dataset.lnLibrarySlug === library.dataset.lnLibraryCurrent; }) || null;
+                tree.querySelectorAll('[aria-current="page"]').forEach(function (link) { link.setAttribute('aria-current', 'false'); });
+                tree.querySelectorAll('.ln-library-topic').forEach(function (topic) {
+                    topic.classList.remove('ln-library-current', 'ln-library-on-path');
+                    setOpen(topic, false);
+                });
+                if (here) {
+                    var link = here.matches('a') ? here : here.querySelector(':scope > a, :scope > .ln-library-row > a');
+                    if (link)
+                        link.setAttribute('aria-current', 'page');
+                    if (here.classList.contains('ln-library-topic'))
+                        here.classList.add('ln-library-current');
+                    for (var topic = here.classList.contains('ln-library-topic') ? here : topicOf(here); topic; topic = topicOf(topic)) {
+                        topic.classList.add('ln-library-on-path');
+                        setOpen(topic, true);
+                    }
+                }
+                if (stored && Array.isArray(stored.open))
+                    places.forEach(function (place) {
+                        if (place.classList.contains('ln-library-topic') && stored.open.indexOf(place.dataset.lnLibrarySlug) >= 0)
+                            setOpen(place, true);
+                    });
+
+                // A topic's own pages come before its topics, and the last page of a topic leads into the next topic.
+                if (!pager)
+                    return;
+                var entries = Array.from(tree.querySelectorAll('.ln-library-entry'));
+                var position = here && here.classList.contains('ln-library-entry') ? entries.indexOf(here) : -1;
+                var root = tree.querySelector('.ln-library-root');
+                var shown = false;
+                [['.ln-library-previous', position - 1, 'Previous', false], ['.ln-library-next', position + 1, 'Next', true]].forEach(function (side) {
+                    var target = pager.querySelector(side[0]);
+                    var entry = position < 0 ? null : entries[side[1]];
+                    if (!target)
+                        return;
+                    target.hidden = !entry;
+                    if (!entry)
+                        return;
+                    var destination = entry.querySelector('a');
+                    var topic = topicOf(entry);
+                    var name = topic ? topic.querySelector(':scope > .ln-library-row > .ln-library-topic-link') : root;
+                    var where = topic === topicOf(here) || !name ? '' : ' in ' + name.textContent.trim();
+                    target.href = destination.getAttribute('href');
+                    target.querySelector('.ln-library-pager-label').textContent = side[3] ? side[2] + where + ' →' : '← ' + side[2] + where;
+                    target.querySelector('.ln-library-pager-title').textContent = destination.textContent.trim();
+                    shown = true;
+                });
+                pager.hidden = !shown;
             }
             window.addEventListener('pagehide', remember);
             tree.addEventListener('click', function (event) {
@@ -87,7 +131,6 @@
             });
 
             // The search covers the library, through Google.
-            var search = library.querySelector('.ln-library-search');
             if (search)
                 search.addEventListener('submit', function (event) {
                     event.preventDefault();
@@ -153,28 +196,6 @@
                 });
             }
 
-            // Previous and next follow the order of the hierarchy, and cross into the neighbouring topic at the end of one.
-            if (pager && here && here.classList.contains('ln-library-entry')) {
-                var entries = Array.from(tree.querySelectorAll('.ln-library-entry'));
-                var position = entries.indexOf(here);
-                var root = tree.querySelector('.ln-library-root');
-                var fill = function (target, entry, label, next) {
-                    if (!target || !entry)
-                        return;
-                    var destination = entry.querySelector('a');
-                    var topic = topicOf(entry);
-                    var name = topic ? topic.querySelector(':scope > .ln-library-row > .ln-library-topic-link') : root;
-                    var where = topic === topicOf(here) || !name ? '' : ' in ' + name.textContent.trim();
-                    target.href = destination.getAttribute('href');
-                    target.querySelector('.ln-library-pager-label').textContent = next ? label + where + ' →' : '← ' + label + where;
-                    target.querySelector('.ln-library-pager-title').textContent = destination.textContent.trim();
-                    target.hidden = false;
-                    pager.hidden = false;
-                };
-                fill(pager.querySelector('.ln-library-previous'), entries[position - 1], 'Previous', false);
-                fill(pager.querySelector('.ln-library-next'), entries[position + 1], 'Next', true);
-            }
-
             // The columns start under the site's menu, whatever its height, and a heading that a link jumps to stays clear of it.
             var navbars = Array.from(document.querySelectorAll('.navbar'));
             function measure() {
@@ -232,11 +253,23 @@
                 var observer = new ResizeObserver(measure);
                 navbars.forEach(function (navbar) { observer.observe(navbar); });
             }
+            arrange();
             measure();
             if (document.readyState === 'complete')
                 settle();
             else
                 window.addEventListener('load', settle, { once: true });
+
+            // The whole hierarchy replaces the page's own part of it as soon as it has arrived.
+            if (index)
+                loadIndex(index.dataset.lnLibraryIndex, key, function (markup) {
+                    if (typeof markup !== 'string')
+                        return;
+                    tree.innerHTML = markup;
+                    arrange();
+                    if (document.readyState === 'complete')
+                        settle();
+                });
         });
     }
     if (document.readyState === 'loading')
