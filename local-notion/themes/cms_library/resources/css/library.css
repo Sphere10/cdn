@@ -191,6 +191,18 @@
     font-weight: 600;
 }
 
+/* A page that holds pages opens like a topic and reads like the pages beside it. */
+.ln-library-book > .ln-library-row .ln-library-topic-link {
+    padding-block: .3rem;
+    color: var(--ln-library-muted);
+    font-size: .82rem;
+}
+
+.ln-library-book.ln-library-on-path > .ln-library-row .ln-library-topic-link,
+.ln-library-book > .ln-library-row .ln-library-topic-link:hover {
+    color: var(--bs-primary, inherit);
+}
+
 .ln-library-entry-link {
     display: block;
     margin-block: 1px;
@@ -249,6 +261,23 @@
 
 .ln-library-main > .ln-page-content > .ln-cover {
     border-radius: .5rem;
+}
+
+/* A cover is as high as on an ordinary page, where a height in percent is a share of the window. In the frame it would be a share of the article. */
+.ln-library-main > .ln-page-content > .ln-cover.h-25 {
+    height: 25vh !important;
+}
+
+.ln-library-main > .ln-page-content > .ln-cover.h-50 {
+    height: 50vh !important;
+}
+
+.ln-library-main > .ln-page-content > .ln-cover.h-75 {
+    height: 75vh !important;
+}
+
+.ln-library-main > .ln-page-content > .ln-cover.h-100 {
+    height: 100vh !important;
 }
 
 .ln-library-main .ln-page-thumbnail-overlap {
@@ -549,7 +578,8 @@
         font-size: 1rem;
     }
 
-    .ln-library-entry-link {
+    .ln-library-entry-link,
+    .ln-library-book > .ln-library-row .ln-library-topic-link {
         padding-block: .45rem;
         font-size: .92rem;
     }
