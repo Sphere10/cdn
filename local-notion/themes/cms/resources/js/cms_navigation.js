@@ -218,14 +218,21 @@
     });
 
     // A script in content that arrived with a page does not run by itself. One that the document already loaded is left as it is.
+    // Cloudflare's Rocket Loader gives every script of a page a type of its own ("<id>-text/javascript") and runs them on a full load
+    // only, so such a script runs here with the type it had.
     function runScript(script) {
         var type = (script.getAttribute('type') || '').trim().toLowerCase();
+        var rocket = /^[0-9a-f]+-(text\/javascript|application\/javascript|module)$/.exec(type);
+        if (rocket)
+            type = rocket[1];
         if (type && ['text/javascript', 'application/javascript', 'module'].indexOf(type) < 0)
             return Promise.resolve();
         if (script.src && loaded.has(script.src))
             return Promise.resolve();
         var replacement = document.createElement('script');
         Array.from(script.attributes).forEach(function (attribute) { replacement.setAttribute(attribute.name, attribute.value); });
+        if (rocket)
+            replacement.setAttribute('type', type);
         if (!script.src) {
             replacement.textContent = script.textContent;
             script.replaceWith(replacement);
