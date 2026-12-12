@@ -612,11 +612,23 @@ function InitializeDatabaseViews() {
                 });
                 return L.marker([place.latitude, place.longitude], { title: place.title || place.name || "" }).bindPopup(popup).addTo(map);
             });
-            map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2), { maxZoom: 14 });
-            const resize = () => map.invalidateSize();
-            window.addEventListener("resize", resize);
+            // A map that is drawn inside a closed tab has no size yet, so the places are fitted again whenever the canvas changes its
+            // size, until the reader moves the map.
+            const bounds = L.featureGroup(markers).getBounds().pad(0.2);
+            const touches = ["pointerdown", "wheel", "keydown"];
+            let moved = false;
+            const touch = () => { moved = true; };
+            const fit = () => {
+                map.invalidateSize();
+                if (!moved && canvas.clientWidth && canvas.clientHeight) map.fitBounds(bounds, { maxZoom: 14, animate: false });
+            };
+            touches.forEach(name => canvas.addEventListener(name, touch, { passive: true }));
+            map.fitBounds(bounds, { maxZoom: 14 });
+            const observer = new ResizeObserver(fit);
+            observer.observe(canvas);
             return () => {
-                window.removeEventListener("resize", resize);
+                observer.disconnect();
+                touches.forEach(name => canvas.removeEventListener(name, touch));
                 map.remove();
             };
         }
@@ -630,6 +642,11 @@ function InitializeDatabaseViews() {
         view.setAttribute("data-ln-live-state", "loading");
         loadRequirements(view).then(() => {
             if (!view.isConnected) return;
+            // A view whose tab closed while its library loaded is drawn when that tab opens.
+            if (view.offsetParent === null) {
+                view.removeAttribute("data-ln-live-state");
+                return;
+            }
             // The canvas takes its place before the library measures it.
             view.classList.add("ln-database-live-ready");
             const dispose = drawer(view, JSON.parse(source.textContent), canvas);
