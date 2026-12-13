@@ -390,19 +390,20 @@ figure.ln-media-full-width > img, figure.ln-media-full-width > a > img { width: 
 figure.ln-media-full-width { width: var(--ln-viewport-width, 100%); max-width: none; margin-left: calc(50% - var(--ln-viewport-width, 100%) / 2); }
 .row figure.ln-media-full-width, .ln-tab figure.ln-media-full-width { width: 100%; margin-left: 0; }
 
-/* Columns with authored ratios share the row by them once the theme puts them side by side, and stack as the theme stacks them. */
-.ln-columns-weighted > .row > :nth-child(1), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(1) { flex-grow: var(--ln-column-1, 1); }
-.ln-columns-weighted > .row > :nth-child(2), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(2) { flex-grow: var(--ln-column-2, 1); }
-.ln-columns-weighted > .row > :nth-child(3), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(3) { flex-grow: var(--ln-column-3, 1); }
-.ln-columns-weighted > .row > :nth-child(4), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(4) { flex-grow: var(--ln-column-4, 1); }
-.ln-columns-weighted > .row > :nth-child(5), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(5) { flex-grow: var(--ln-column-5, 1); }
-.ln-columns-weighted > .row > :nth-child(6), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(6) { flex-grow: var(--ln-column-6, 1); }
-.ln-columns-weighted > .row > :nth-child(7), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(7) { flex-grow: var(--ln-column-7, 1); }
-.ln-columns-weighted > .row > :nth-child(8), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(8) { flex-grow: var(--ln-column-8, 1); }
-.ln-columns-weighted > .row > :nth-child(9), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(9) { flex-grow: var(--ln-column-9, 1); }
-.ln-columns-weighted > .row > :nth-child(10), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(10) { flex-grow: var(--ln-column-10, 1); }
-.ln-columns-weighted > .row > :nth-child(11), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(11) { flex-grow: var(--ln-column-11, 1); }
-.ln-columns-weighted > .row > :nth-child(12), .ln-columns-weighted > .ln-logical-entity > .row > :nth-child(12) { flex-grow: var(--ln-column-12, 1); }
+/* Columns with authored ratios share the row by them once the theme puts them side by side, and stack as the theme stacks them. The row
+   itself carries the ratios, so that it stays the child of whatever a website finds it through. */
+.row[data-ln-column-weights] > :nth-child(1) { flex-grow: var(--ln-column-1, 1); }
+.row[data-ln-column-weights] > :nth-child(2) { flex-grow: var(--ln-column-2, 1); }
+.row[data-ln-column-weights] > :nth-child(3) { flex-grow: var(--ln-column-3, 1); }
+.row[data-ln-column-weights] > :nth-child(4) { flex-grow: var(--ln-column-4, 1); }
+.row[data-ln-column-weights] > :nth-child(5) { flex-grow: var(--ln-column-5, 1); }
+.row[data-ln-column-weights] > :nth-child(6) { flex-grow: var(--ln-column-6, 1); }
+.row[data-ln-column-weights] > :nth-child(7) { flex-grow: var(--ln-column-7, 1); }
+.row[data-ln-column-weights] > :nth-child(8) { flex-grow: var(--ln-column-8, 1); }
+.row[data-ln-column-weights] > :nth-child(9) { flex-grow: var(--ln-column-9, 1); }
+.row[data-ln-column-weights] > :nth-child(10) { flex-grow: var(--ln-column-10, 1); }
+.row[data-ln-column-weights] > :nth-child(11) { flex-grow: var(--ln-column-11, 1); }
+.row[data-ln-column-weights] > :nth-child(12) { flex-grow: var(--ln-column-12, 1); }
 
 /* A table with authored column widths is as wide as its columns, and scrolls instead of squeezing them. */
 .ln-table-scroll { overflow-x: auto; max-width: 100%; padding-inline: 1rem; margin-inline: -1rem; }
