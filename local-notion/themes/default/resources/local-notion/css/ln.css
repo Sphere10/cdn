@@ -390,6 +390,16 @@ figure.ln-media-full-width > img, figure.ln-media-full-width > a > img { width: 
 figure.ln-media-full-width { width: var(--ln-viewport-width, 100%); max-width: none; margin-left: calc(50% - var(--ln-viewport-width, 100%) / 2); }
 .row figure.ln-media-full-width, .ln-tab figure.ln-media-full-width { width: 100%; margin-left: 0; }
 
+/* A page that its author made full width fills the window and keeps a margin that shrinks with it, and one that is known to have the
+   normal width of its source is the narrow column of a document. A page whose width is not known keeps the width of the theme. Small text
+   and a font of the page reach everything inside it that sets none of its own. A theme that keeps one width sets its page_full_width
+   token to off. */
+.ln-page-full-width > .container { max-width: none; padding-left: clamp(1.5rem, 5vw, 6rem); padding-right: clamp(1.5rem, 5vw, 6rem); }
+.ln-page-normal-width > .container { max-width: calc(708px + var(--bs-gutter-x, 1.5rem)); }
+.ln-page-small-text .ln-page-children { font-size: 0.875rem; }
+.ln-page-font-serif { font-family: Lyon-Text, Georgia, "Yu Mincho", "Hiragino Mincho ProN", "Songti SC", SimSun, "Nanum Myeongjo", Batang, serif; }
+.ln-page-font-mono { font-family: iawriter-mono, Nitti, Menlo, Consolas, Courier, monospace; }
+
 /* Columns with authored ratios share the row by them once the theme puts them side by side, and stack as the theme stacks them. The row
    itself carries the ratios, so that it stays the child of whatever a website finds it through. */
 .row[data-ln-column-weights] > :nth-child(1) { flex-grow: var(--ln-column-1, 1); }
